@@ -216,6 +216,7 @@
                       >
                         {{ n.title }}
                       </p>
+                      <p v-if="n.unitLabel" class="text-xs font-medium text-slate-700 dark:text-slate-200 break-words mt-0.5">{{ n.unitLabel }}</p>
                       <p class="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
                         {{ n.description }}
                       </p>
@@ -298,13 +299,14 @@
           >
             <span class="material-symbols-outlined">{{ t.icon }}</span>
           </div>
-          <div class="flex-1">
+          <div class="flex-1 min-w-0">
             <p class="text-xs font-black uppercase text-primary mb-1">
               New Update
             </p>
             <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
               {{ t.title }}
             </p>
+            <p v-if="t.unitLabel" class="text-xs font-medium text-slate-700 dark:text-slate-200 break-words mt-0.5">{{ t.unitLabel }}</p>
             <p class="text-xs text-slate-500 line-clamp-2 mt-0.5">
               {{ t.description }}
             </p>

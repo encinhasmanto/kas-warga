@@ -6,7 +6,7 @@
     <transition name="toast">
       <div
         v-if="toast.show"
-        class="fixed top-24 md:top-8 right-4 md:right-8 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border backdrop-blur-md"
+        class="fixed top-24 md:top-8 left-4 right-4 md:left-auto md:right-8 md:max-w-lg z-[100] flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border backdrop-blur-md"
         :class="
           toast.type === 'success'
             ? 'bg-emerald-50/95 dark:bg-emerald-900/90 text-emerald-700 dark:text-emerald-100 border-emerald-200 dark:border-emerald-700'
@@ -22,7 +22,7 @@
               : "error"
           }}
         </span>
-        <p class="text-sm font-bold tracking-wide">{{ toast.message }}</p>
+        <p class="text-sm font-bold tracking-wide min-w-0 break-words">{{ toast.message }}</p>
       </div>
     </transition>
 
@@ -775,7 +775,7 @@ async function saveIncome() {
     requireSuperAdmin();
     const { data: unitRecord, error: unitError } = await supabase
       .from("units")
-      .select("id, category")
+      .select("id, category, name")
       .eq("code", unit)
       .single();
     if (unitError || !unitRecord) throw new Error("Unit code not found in database.");
@@ -891,7 +891,9 @@ async function persistIncome(form, unitRecord, target = null, scope = null) {
   }
 
   const period = target ? ` (${formatPaymentPeriod(target, categoryCode.toLowerCase())})` : "";
-  showToast(`Income for Unit ${unit}${period} saved successfully!`, "success");
+  const unitName = unitRecord.name?.trim();
+  const identity = unitName ? `Unit ${unit} — ${unitName}` : `Unit ${unit}`;
+  showToast(`Income for ${identity}${period}: ${formatRupiah(amount)} saved successfully!`, "success");
   resetIncome();
 }
 

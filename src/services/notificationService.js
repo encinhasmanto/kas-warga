@@ -39,7 +39,66 @@ function normalizeNotification(row, type) {
     notif.color = 'text-emerald-500 bg-emerald-500/10';
   }
 
+  // Only unit-linked income/payment notifications carry a unit identity.
+  if (type === 'payment' || (type === 'expense' && row.type === 'deposit')) {
+    notif.unitId = row.unit_id;
+    // Older ledger rows may already contain a readable unit code.
+    if (type === 'expense') {
+      notif.unitCode = row.description?.match(/(?:^| - )Unit\s+([\w-]+)(?:\s+-\s+|$)/i)?.[1];
+    }
+  }
+
   return notif;
+}
+
+const isAdminSession = session => session.type === 'admin' || session.type === 'superadmin';
+const sameId = (left, right) => left != null && right != null && String(left) === String(right);
+const currentSessionMatches = session => {
+  const current = getCurrentSession();
+  return current.type === session.type && (current.id === session.id || sameId(current.id, session.id));
+};
+
+function unitLabel(code, name) {
+  const parts = [];
+  if (code && String(code).trim()) parts.push(`Unit ${String(code).trim()}`);
+  if (name && String(name).trim()) parts.push(String(name).trim());
+  return parts.join(' — ');
+}
+
+/**
+ * Enrich only notifications already visible to the current role. A resident
+ * must never request another unit's identity, including during a role change.
+ * Failed/missing lookups preserve the original payment notification.
+ */
+async function enrichUnitLabels(notifications, session) {
+  if (!currentSessionMatches(session)) return [];
+  const admin = isAdminSession(session);
+  const visible = notifications.filter(n =>
+    n.type === 'bulletin' || admin ||
+    (n.type === 'payment' && sameId(n.unitId, session.id))
+  );
+  const ids = [...new Set(visible.map(n => n.unitId).filter(id => id != null))];
+  const units = new Map();
+  if (ids.length) {
+    try {
+      // Select display fields only; never request PINs or other unit details.
+      const { data, error } = await supabase.from('units').select('id, code, name').in('id', ids);
+      if (!error && data) {
+        for (const unit of data) units.set(String(unit.id), unit);
+      }
+    } catch {
+      // A failed identity lookup must not suppress or change a payment event.
+    }
+  }
+
+  return visible.map(n => {
+    if (n.unitId == null && !n.unitCode) return n;
+    const unit = n.unitId != null ? units.get(String(n.unitId)) : undefined;
+    const ownUnit = !admin && sameId(n.unitId, session.id);
+    const code = unit?.code || (ownUnit ? session.unitCode : n.unitCode);
+    const name = unit ? unit.name : (ownUnit ? session.displayName : undefined);
+    return { ...n, unitLabel: unitLabel(code, name) };
+  });
 }
 
 /**
@@ -47,7 +106,7 @@ function normalizeNotification(row, type) {
  */
 export async function fetchInitialNotifications() {
   const session = getCurrentSession();
-  const isAdmin = session.type === 'admin' || session.type === 'superadmin';
+  const isAdmin = isAdminSession(session);
   const unitId = session.id;
 
   let allNotifs = [];
@@ -97,7 +156,8 @@ export async function fetchInitialNotifications() {
     allNotifs.sort((a, b) => new Date(b.date) - new Date(a.date));
     
     // Top 20 max to avoid clutter
-    return { success: true, data: allNotifs.slice(0, 20) };
+    const enriched = await enrichUnitLabels(allNotifs.slice(0, 20), session);
+    return { success: true, data: currentSessionMatches(session) ? enriched : [] };
   } catch (error) {
     console.error("Error fetching initial notifications:", error);
     return { success: false, error: error.message };
@@ -112,7 +172,7 @@ let activeChannel = null;
  */
 export function subscribeToRealtimeNotifications(onNewEvent) {
   const session = getCurrentSession();
-  const isAdmin = session.type === 'admin' || session.type === 'superadmin';
+  const isAdmin = isAdminSession(session);
   const unitId = session.id;
 
   // Cleanup existing channel if re-subscribing
@@ -120,47 +180,59 @@ export function subscribeToRealtimeNotifications(onNewEvent) {
     supabase.removeChannel(activeChannel);
   }
 
-  activeChannel = supabase.channel('notification-feed');
+  const channel = supabase.channel('notification-feed');
+  activeChannel = channel;
+
+  const emit = async (row, type) => {
+    if (activeChannel !== channel || !currentSessionMatches(session)) return;
+    const [notification] = await enrichUnitLabels([normalizeNotification(row, type)], session);
+    // An asynchronous lookup may complete after logout or impersonation.
+    if (notification && activeChannel === channel && currentSessionMatches(session)) {
+      onNewEvent(notification);
+    }
+  };
 
   // Listen for new bulletins
-  activeChannel.on(
+  channel.on(
     'postgres_changes',
     { event: 'INSERT', schema: 'public', table: 'bulletins' },
     (payload) => {
       // If resident, enforce is_published check
       if (!isAdmin && !payload.new.is_published) return;
-      onNewEvent(normalizeNotification(payload.new, 'bulletin'));
+      void emit(payload.new, 'bulletin');
     }
   );
 
   // Admins listen to kas transactions
   if (isAdmin) {
-    activeChannel.on(
+    channel.on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'transactions' },
       (payload) => {
-        onNewEvent(normalizeNotification(payload.new, 'expense'));
+        void emit(payload.new, 'expense');
       }
     );
   }
 
-  // Everyone listens to payment_transactions, but residents filter locally
-  activeChannel.on(
-    'postgres_changes',
-    { event: 'INSERT', schema: 'public', table: 'payment_transactions' },
-    (payload) => {
-      if (isAdmin) {
-        onNewEvent(normalizeNotification(payload.new, 'payment'));
-      } else if (payload.new.unit_id === unitId) {
-        onNewEvent(normalizeNotification(payload.new, 'payment'));
+  // Residents subscribe to their own unit and also check the payload locally.
+  if (isAdmin || unitId != null) {
+    const paymentFilter = { event: 'INSERT', schema: 'public', table: 'payment_transactions' };
+    if (!isAdmin) paymentFilter.filter = `unit_id=eq.${unitId}`;
+    channel.on(
+      'postgres_changes',
+      paymentFilter,
+      (payload) => {
+        if (isAdmin || sameId(payload.new.unit_id, unitId)) {
+          void emit(payload.new, 'payment');
+        }
       }
-    }
-  );
+    );
+  }
 
-  activeChannel.subscribe();
+  channel.subscribe();
 
   return () => {
-    supabase.removeChannel(activeChannel);
-    activeChannel = null;
+    supabase.removeChannel(channel);
+    if (activeChannel === channel) activeChannel = null;
   };
 }

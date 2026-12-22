@@ -109,6 +109,7 @@
                     </div>
                     <div class="flex-1 min-w-0">
                       <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate group-hover:text-primary">{{ n.title }}</p>
+                      <p v-if="n.unitLabel" class="text-xs font-medium text-slate-700 dark:text-slate-200 break-words mt-0.5">{{ n.unitLabel }}</p>
                       <p class="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{{ n.description }}</p>
                       <p class="text-[9px] text-slate-400 mt-1 uppercase tracking-wider font-semibold">{{ formatNotifDate(n.date) }}</p>
                     </div>
@@ -186,9 +187,10 @@
           <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" :class="t.color">
             <span class="material-symbols-outlined">{{ t.icon }}</span>
           </div>
-          <div class="flex-1">
+          <div class="flex-1 min-w-0">
             <p class="text-xs font-black uppercase text-primary mb-1">New Update</p>
             <p class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ t.title }}</p>
+            <p v-if="t.unitLabel" class="text-xs font-medium text-slate-700 dark:text-slate-200 break-words mt-0.5">{{ t.unitLabel }}</p>
             <p class="text-xs text-slate-500 line-clamp-2 mt-0.5">{{ t.description }}</p>
           </div>
         </div>
