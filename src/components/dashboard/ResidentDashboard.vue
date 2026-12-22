@@ -64,42 +64,29 @@
       class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6"
     >
       <div
-        class="flex flex-col flex-1 justify-between rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group"
+        class="main-balance-card @container flex flex-col items-center justify-center min-w-0 text-center bg-white dark:bg-slate-900 px-5 py-6 sm:py-7 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm"
       >
+        <p class="flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider mb-2">
+          <span class="material-symbols-outlined text-primary text-lg" aria-hidden="true">account_balance_wallet</span>
+          Main Balance
+        </p>
         <div
-          class="absolute top-0 right-0 p-4 opacity-10 text-primary group-hover:scale-110 transition-transform"
+          v-if="isLoading"
+          class="h-10 w-32 max-w-full bg-slate-100 dark:bg-slate-800 animate-pulse rounded"
+        ></div>
+        <p
+          v-else
+          class="main-balance-amount max-w-full text-slate-900 dark:text-slate-100 font-extrabold tracking-tight leading-tight tabular-nums [overflow-wrap:anywhere]"
+          style="font-size: clamp(1.5rem, 7cqi, 2.5rem)"
         >
-          <span class="material-symbols-outlined text-6xl"
-            >account_balance_wallet</span
-          >
-        </div>
-        <div>
-          <p
-            class="text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider mb-2 mt-0"
-          >
-            Main Balance
-          </p>
-          <div
-            v-if="isLoading"
-            class="h-10 w-32 bg-slate-100 dark:bg-slate-800 animate-pulse rounded"
-          ></div>
-          <p
-            v-else
-            class="text-slate-900 dark:text-slate-100 tracking-tight font-extrabold leading-tight"
-            :style="{ fontSize: 'clamp(1.5rem, 4vw, 2.25rem)' }"
-          >
-            Rp {{ formatNumber(mainBalance) }}
-          </p>
-        </div>
-        <div class="flex items-center gap-1 mt-4">
-          <span
-            class="text-emerald-600 dark:text-emerald-400 text-sm font-bold bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded flex items-center gap-1"
-            ><span class="material-symbols-outlined text-[14px]">public</span>
-            Global</span
-          >
-          <span class="text-slate-400 text-xs text-nowrap pl-1"
-            >community sum</span
-          >
+          Rp {{ formatNumber(mainBalance) }}
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+          <span class="text-emerald-600 dark:text-emerald-400 text-xs font-bold bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded flex items-center gap-1">
+            <span class="material-symbols-outlined text-xs" aria-hidden="true">public</span>
+            Global
+          </span>
+          <span class="text-slate-400 text-xs">community sum</span>
         </div>
       </div>
 

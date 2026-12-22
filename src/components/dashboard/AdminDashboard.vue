@@ -27,39 +27,29 @@
       </div>
       <div class="grid grid-cols-1 gap-6">
         <div
-          class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-primary/10 shadow-sm relative overflow-hidden group"
+          class="main-balance-card @container flex flex-col items-center justify-center min-w-0 text-center bg-white dark:bg-slate-900 px-5 py-6 sm:py-7 rounded-xl border border-primary/10 shadow-sm"
         >
-          <div
-            class="absolute top-0 right-0 p-4 opacity-10 text-primary group-hover:scale-110 transition-transform"
-          >
-            <span class="material-symbols-outlined text-6xl"
-              >account_balance_wallet</span
-            >
-          </div>
-          <p
-            class="text-sm font-medium text-slate-500 mb-1 uppercase tracking-wider"
-          >
+          <p class="flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider mb-2">
+            <span class="material-symbols-outlined text-primary text-lg" aria-hidden="true">account_balance_wallet</span>
             Main Balance
           </p>
           <div
             v-if="isLoading"
-            class="h-8 w-32 bg-slate-100 dark:bg-slate-800 animate-pulse rounded mb-2"
+            class="h-10 w-32 max-w-full bg-slate-100 dark:bg-slate-800 animate-pulse rounded"
           ></div>
-          <h4
+          <p
             v-else
-            class="font-bold mb-2"
-            :style="{ fontSize: 'clamp(1.125rem, 2.5vw, 1.5rem)' }"
+            class="main-balance-amount max-w-full text-slate-900 dark:text-slate-100 font-extrabold tracking-tight leading-tight tabular-nums [overflow-wrap:anywhere]"
+            style="font-size: clamp(1.5rem, 7cqi, 2.5rem)"
           >
             Rp {{ formatNumber(mainBalance) }}
-          </h4>
-          <div class="flex items-center gap-2">
-            <span
-              class="text-emerald-500 flex items-center text-xs font-bold bg-emerald-50 dark:bg-emerald-900/20 px-1.5 py-0.5 rounded"
-            >
-              <span class="material-symbols-outlined text-xs mr-1">public</span>
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+            <span class="text-emerald-600 dark:text-emerald-400 text-xs font-bold bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded flex items-center gap-1">
+              <span class="material-symbols-outlined text-xs" aria-hidden="true">public</span>
               Global Kas
             </span>
-            <span class="text-slate-400 text-[10px]">Community Total</span>
+            <span class="text-slate-400 text-xs">Community Total</span>
           </div>
         </div>
 
