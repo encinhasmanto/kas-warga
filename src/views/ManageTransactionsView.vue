@@ -457,11 +457,85 @@
         </section>
       </main>
     </div>
+
+    <!-- Only shown when the selected IPL/THR has unpaid prior-year obligations.
+         Native dialog keeps keyboard focus within the confirmation. -->
+    <dialog
+      v-if="pendingAllocation"
+      ref="allocationDialog"
+      aria-labelledby="allocation-title"
+      aria-describedby="allocation-description"
+      class="allocation-dialog w-[92vw] max-w-lg max-h-[90vh] m-auto p-0 rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-y-auto"
+      @cancel.prevent="cancelIncomeAllocation"
+    >
+      <div class="p-5 sm:p-6 space-y-5">
+        <div>
+          <p class="text-xs font-bold text-primary uppercase tracking-wider">{{ pendingAllocation.form.categoryName }} · Unit {{ pendingAllocation.form.unit }}</p>
+          <h2 id="allocation-title" class="mt-1 text-xl font-black">Confirm payment period</h2>
+          <p id="allocation-description" class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            This unit has {{ pendingAllocation.plan.arrearsCount }} unpaid {{ pendingAllocation.form.categoryCode }} bill(s) from previous years.
+            Choose which period this payment should settle.
+          </p>
+        </div>
+        <div class="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800 px-4 py-3">
+          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">Payment amount</span>
+          <span class="text-lg font-black">{{ formatRupiah(pendingAllocation.form.amount) }}</span>
+        </div>
+        <fieldset :disabled="isSaving" class="space-y-3">
+          <legend class="sr-only">Payment allocation</legend>
+          <label
+            v-for="option in allocationOptions"
+            :key="option.scope"
+            class="flex items-start gap-3 p-4 rounded-xl border transition-colors"
+            :class="[
+              !option.target ? 'opacity-60 cursor-not-allowed bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'
+                : allocationChoice === option.scope ? 'cursor-pointer border-primary bg-primary/5 ring-1 ring-primary'
+                : 'cursor-pointer border-slate-200 dark:border-slate-700 hover:border-primary/50'
+            ]"
+          >
+            <input
+              v-model="allocationChoice"
+              type="radio"
+              name="payment-allocation"
+              :value="option.scope"
+              :disabled="!option.target"
+              class="mt-1 text-primary focus:ring-primary"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold">{{ option.title }}</div>
+              <div v-if="option.target" class="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <span class="font-black text-base">{{ option.period }}</span>
+                <span class="text-sm font-bold text-primary">{{ formatRupiah(option.amount) }}</span>
+              </div>
+              <p v-else class="mt-1 text-xs text-slate-500 dark:text-slate-400">No unpaid bill in {{ pendingAllocation.plan.currentYear }}.</p>
+            </div>
+          </label>
+        </fieldset>
+        <p v-if="selectedAllocation && selectedAllocation.amount !== pendingAllocation.form.amount" role="alert" class="text-xs font-semibold text-rose-600 dark:text-rose-400">
+          The entered amount does not match the selected bill. Cancel and adjust the amount before continuing.
+        </p>
+        <p v-if="allocationError" role="alert" class="text-sm text-rose-600 dark:text-rose-400">{{ allocationError }}</p>
+        <div class="flex gap-3 pt-1">
+          <button
+            type="button"
+            :disabled="isSaving"
+            @click="cancelIncomeAllocation"
+            class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-3 text-sm font-bold disabled:opacity-50"
+          >Cancel</button>
+          <button
+            type="button"
+            :disabled="isSaving || !canConfirmAllocation"
+            @click="confirmIncomeAllocation"
+            class="flex-1 rounded-xl bg-primary hover:bg-primary/90 text-white px-3 py-3 text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+          >{{ isSaving ? "Saving..." : "Confirm & Save" }}</button>
+        </div>
+      </div>
+    </dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, onMounted, watch, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { supabase } from "@/services/supabaseClient.js";
 import { getTransactionCategories } from "@/services/expenseService.js";
@@ -470,6 +544,19 @@ import {
   recordWithdrawal,
 } from "@/services/transactionService.js";
 import { recordPayment } from "@/services/paymentService.js";
+import { useAuthStore } from "@/stores/authStore";
+import {
+  getBillingYear,
+  planPaymentAllocation,
+  targetForScope,
+  samePaymentPeriod,
+  getObligationAmount,
+  formatPaymentPeriod,
+  formatRupiah,
+  checkAllocationAmount,
+} from "@/utils/paymentAllocation.js";
+
+const authStore = useAuthStore();
 
 const availableYears = ref([
   new Date().getFullYear() - 1,
@@ -492,7 +579,7 @@ function showToast(message, type = "success") {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toast.value.show = false;
-  }, 2500);
+  }, type === "error" ? 8000 : 2500);
 }
 
 const incomeCategories = ref([]);
@@ -622,102 +709,190 @@ const availableUnits = computed(() => {
 
 const isSaving = ref(false);
 
-async function saveIncome() {
-  if (isSaving.value) return;
-  const { category, type, unit, amount, projectName, notes } = incomeData.value;
+const pendingAllocation = ref(null);
+const allocationDialog = ref(null);
+const allocationChoice = ref("");
+const allocationError = ref("");
+const allocationOptions = computed(() => {
+  const pending = pendingAllocation.value;
+  if (!pending) return [];
+  return [
+    { scope: "current_year", title: `Oldest unpaid bill in ${pending.plan.currentYear}`, target: pending.plan.current },
+    { scope: "oldest_outstanding", title: "Oldest unpaid bill (all years)", target: pending.plan.oldest },
+  ].map((option) => ({
+    ...option,
+    period: formatPaymentPeriod(option.target, pending.form.categoryCode.toLowerCase()),
+    amount: option.target ? getObligationAmount(option.target, pending.unit.category) : null,
+  }));
+});
+const selectedAllocation = computed(() =>
+  allocationOptions.value.find((option) => option.scope === allocationChoice.value && option.target)
+);
+const canConfirmAllocation = computed(() =>
+  !!selectedAllocation.value && selectedAllocation.value.amount === pendingAllocation.value?.form.amount && !allocationError.value
+);
 
-  // Validation with Custom Toast
-  if (!incomeData.value.categoryId)
-    return showToast("Please select a Category.", "error");
-  if (incomeData.value.categoryCode === "IURAN_LAINNYA" && !projectName.trim())
+function requireSuperAdmin() {
+  if (!authStore.isLoggedIn || !authStore.isSuperAdmin) {
+    throw new Error("Only Super Admins can record payments.");
+  }
+}
+
+async function getAllocationPlan(unitId, categoryCode) {
+  const { data, error } = await supabase
+    .from("payment_obligations")
+    .select("id, event_id, amount, status, year, month_index, installment_number, event:payment_events(key)")
+    .eq("unit_id", unitId);
+  if (error) throw error;
+  return planPaymentAllocation(data || [], categoryCode.toLowerCase(), getBillingYear());
+}
+
+function closeAllocationDialog() {
+  if (allocationDialog.value?.open) allocationDialog.value.close();
+  pendingAllocation.value = null;
+  allocationChoice.value = "";
+  allocationError.value = "";
+}
+
+function cancelIncomeAllocation() {
+  if (!isSaving.value) closeAllocationDialog();
+}
+
+async function saveIncome() {
+  if (isSaving.value || pendingAllocation.value) return;
+  const form = { ...incomeData.value, amount: Number(incomeData.value.amount) };
+  const { categoryId, categoryCode, type, unit, amount, projectName } = form;
+  if (!categoryId) return showToast("Please select a Category.", "error");
+  if (categoryCode === "IURAN_LAINNYA" && !projectName.trim())
     return showToast("Please enter the Project Name.", "error");
   if (!type) return showToast("Please select the Payor Type.", "error");
   if (!unit) return showToast("Please select a Unit.", "error");
-  if (!amount || parseInt(amount) === 0)
+  if (!Number.isSafeInteger(amount) || amount <= 0)
     return showToast("Please enter a valid Amount.", "error");
 
   isSaving.value = true;
-  const parsedAmount = parseInt(amount);
-
   try {
-    // 1. Resolve the unit ID from the code
-    const { data: unitRecord } = await supabase
+    requireSuperAdmin();
+    const { data: unitRecord, error: unitError } = await supabase
       .from("units")
-      .select("id")
+      .select("id, category")
       .eq("code", unit)
       .single();
-    if (!unitRecord) throw new Error("Unit code not found in database.");
+    if (unitError || !unitRecord) throw new Error("Unit code not found in database.");
 
-    // 2. If IPL/THR, tie it to an obligation to update tracking matrix
-    const code = incomeData.value.categoryCode;
-    if (code === "IPL" || code === "THR") {
-      const lowerCat = code.toLowerCase();
-      const { data: obligations } = await supabase
-        .from("payment_obligations")
-        .select(
-          "id, amount, status, year, month_index, event:payment_events(key)",
-        )
-        .eq("unit_id", unitRecord.id);
-
-      const currentYear = new Date().getFullYear();
-
-      // 2a. Pre-Validation: Prevent Duplicate THR Payments for current year
-      if (code === "THR") {
-        const matchingThr = obligations?.find(
-          (o) => o.event?.key === "thr" && o.year === currentYear,
-        );
-        if (matchingThr && matchingThr.status === true) {
-          throw new Error(`This unit has already paid THR for ${currentYear}!`);
-        }
+    if (categoryCode === "IPL" || categoryCode === "THR") {
+      const plan = await getAllocationPlan(unitRecord.id, categoryCode);
+      if (plan.requiresChoice) {
+        // Read only up to here. No obligation, ledger or audit-log write until confirmation.
+        // Validate both candidate amounts before rendering the dialog.
+        if (plan.current) getObligationAmount(plan.current, unitRecord.category);
+        getObligationAmount(plan.oldest, unitRecord.category);
+        pendingAllocation.value = { form, unit: unitRecord, plan };
+        allocationChoice.value = "";
+        allocationError.value = "";
+        await nextTick();
+        allocationDialog.value.showModal();
+        return;
       }
 
-      const matchingObs = obligations?.filter(
-        (o) => o.event?.key === lowerCat && o.status === false,
-      );
-
-      // Target oldest pending obligation
-      matchingObs?.sort((a, b) => {
-        if (a.year !== b.year) return a.year - b.year;
-        return (a.month_index || 0) - (b.month_index || 0);
-      });
-
-      if (!matchingObs || matchingObs.length === 0) {
-        throw new Error(
-          `All ${code} Tracking Obligations are already fully paid!`,
-        );
+      if (!plan.defaultTarget) {
+        throw new Error(`No unpaid ${categoryCode} bill available for this payment.`);
       }
 
-      // Proceed to update the oldest unpaid matrix cell
-      const rpRes = await recordPayment({
-        obligation_id: matchingObs[0].id,
-        amount: parsedAmount,
-        payment_method: "transfer",
-        notes: notes,
-      });
-      if (!rpRes.success) throw new Error(rpRes.error);
+      await persistIncome(form, unitRecord, plan.defaultTarget, plan.defaultScope);
+    } else {
+      await persistIncome(form, unitRecord);
     }
-
-    // 3. ALWAYS Record Deposit into Kas
-    let desc = `${incomeData.value.categoryName} Payment - Unit ${unit}`;
-    if (code === "IURAN_LAINNYA")
-      desc = `Iuran Lainnya - ${projectName} - Unit ${unit}`;
-
-    const res = await recordDeposit({
-      amount: parsedAmount,
-      category_id: incomeData.value.categoryId,
-      description: desc + (notes ? ` - ${notes}` : ""),
-      unit_id: unitRecord.id,
-    });
-    if (!res.success) throw new Error(res.error);
-
-    // Success
-    showToast(`Income for Unit ${unit} saved successfully!`, "success");
-    resetIncome();
   } catch (err) {
+    if (pendingAllocation.value) closeAllocationDialog();
     showToast(err.message || "Failed to route income to database.", "error");
   } finally {
     isSaving.value = false;
   }
+}
+
+async function confirmIncomeAllocation() {
+  if (isSaving.value || !pendingAllocation.value || !canConfirmAllocation.value) return;
+  const { form, unit, plan } = pendingAllocation.value;
+  const { scope, target } = selectedAllocation.value;
+  isSaving.value = true;
+
+  try {
+    requireSuperAdmin();
+    // Re-read the plan before writing. Never silently substitute a changed period.
+    const freshPlan = await getAllocationPlan(unit.id, form.categoryCode);
+    const freshTarget = targetForScope(freshPlan, scope);
+    if (freshPlan.currentYear !== plan.currentYear || !samePaymentPeriod(target, freshTarget)
+      || getObligationAmount(target, unit.category) !== getObligationAmount(freshTarget, unit.category)) {
+      throw new Error("The payment period has changed. Cancel and reload the payment before proceeding.");
+    }
+    checkAllocationAmount(form.amount, freshTarget, unit.category);
+    // Close only after successful validation, then persist exactly the confirmed target.
+    closeAllocationDialog();
+    await persistIncome(form, unit, freshTarget, scope);
+  } catch (err) {
+    if (pendingAllocation.value) {
+      allocationError.value = err.message || "Could not verify the payment period. Please cancel and try again.";
+    } else {
+      showToast(err.message || "Could not save the payment. Check the tracker and ledger before retrying.", "error");
+    }
+  } finally {
+    isSaving.value = false;
+  }
+}
+
+async function persistIncome(form, unitRecord, target = null, scope = null) {
+  requireSuperAdmin();
+  const { unit, amount, categoryCode, categoryName, categoryId, projectName, notes } = form;
+  let metadata;
+
+  if (target) {
+    checkAllocationAmount(amount, target, unitRecord.category);
+    const rpRes = await recordPayment({
+      obligation_id: target.id,
+      expected: {
+        unit_id: unitRecord.id,
+        event_id: target.event_id,
+        year: target.year,
+        month_index: target.month_index,
+        installment_number: target.installment_number,
+      },
+      amount,
+    });
+    if (!rpRes.success) {
+      throw new Error(rpRes.error || "Could not confirm the obligation. Check the tracker before retrying.");
+    }
+    metadata = {
+      payment_allocation: {
+        obligation_id: target.id,
+        event_id: target.event_id,
+        year: target.year,
+        month_index: target.month_index,
+        scope,
+      },
+    };
+  }
+
+  let desc = `${categoryName} Payment - Unit ${unit}`;
+  if (categoryCode === "IURAN_LAINNYA") desc = `Iuran Lainnya - ${projectName} - Unit ${unit}`;
+  if (target) desc += ` - ${formatPaymentPeriod(target, categoryCode.toLowerCase())}`;
+  const res = await recordDeposit({
+    amount,
+    category_id: categoryId,
+    description: desc + (notes ? ` - ${notes}` : ""),
+    unit_id: unitRecord.id,
+    ...(metadata ? { metadata } : {}),
+  });
+  // These remain separate DB requests. Do not retry automatically or undo a potentially
+  // successful ledger insert on an ambiguous network error.
+  if (!res.success) {
+    if (target) throw new Error("Obligation marked paid, but the deposit could not be confirmed. Check the tracker and ledger before retrying.");
+    throw new Error(res.error);
+  }
+
+  const period = target ? ` (${formatPaymentPeriod(target, categoryCode.toLowerCase())})` : "";
+  showToast(`Income for Unit ${unit}${period} saved successfully!`, "success");
+  resetIncome();
 }
 
 // ========================
@@ -746,7 +921,7 @@ const formattedExpenseAmount = computed({
 });
 
 async function saveExpense() {
-  if (isSaving.value) return;
+  if (isSaving.value || pendingAllocation.value) return;
   // Validation with Custom Toast
   if (!expenseData.value.categoryId)
     return showToast("Please select an Expense Category.", "error");
@@ -788,6 +963,11 @@ function formatNumberInput(value) {
 </script>
 
 <style scoped>
+.allocation-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(2px);
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
