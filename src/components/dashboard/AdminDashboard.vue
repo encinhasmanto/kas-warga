@@ -2,145 +2,66 @@
   <div class="admin-dashboard space-y-8 pb-12">
     <!-- Financial Overview -->
     <section>
-      <div class="flex items-end justify-between mb-6">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between mb-6">
         <div>
           <h3 class="text-2xl font-black tracking-tight">Financial Overview</h3>
           <p class="text-slate-500 text-sm">
             Real-time fiscal monitoring and balance reporting.
           </p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex w-full sm:w-auto gap-2 shrink-0">
           <button
             @click="$router.push('/app/history')"
-            class="px-4 py-2 bg-white dark:bg-slate-800 border border-primary/10 rounded-lg text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2"
+            class="flex-1 sm:flex-none justify-center whitespace-nowrap px-4 py-2 bg-white dark:bg-slate-800 border border-primary/10 rounded-lg text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2"
           >
             <span class="material-symbols-outlined text-sm">download</span>
             Export Report
           </button>
           <button
             @click="$router.push('/app/transactions')"
-            class="px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary/90 transition-all flex items-center gap-2"
+            class="flex-1 sm:flex-none justify-center whitespace-nowrap px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary/90 transition-all flex items-center gap-2"
           >
             <span class="material-symbols-outlined text-sm">add</span> New Entry
           </button>
         </div>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 gap-6">
         <div
-          class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-primary/10 shadow-sm relative overflow-hidden group"
+          class="main-balance-card @container flex flex-col items-center justify-center min-w-0 text-center bg-white dark:bg-slate-900 px-5 py-6 sm:py-7 rounded-xl border border-primary/10 shadow-sm"
         >
-          <div
-            class="absolute top-0 right-0 p-4 opacity-10 text-primary group-hover:scale-110 transition-transform"
-          >
-            <span class="material-symbols-outlined text-6xl"
-              >account_balance_wallet</span
-            >
-          </div>
-          <p
-            class="text-sm font-medium text-slate-500 mb-1 uppercase tracking-wider"
-          >
+          <p class="flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider mb-2">
+            <span class="material-symbols-outlined text-primary text-lg" aria-hidden="true">account_balance_wallet</span>
             Main Balance
           </p>
           <div
             v-if="isLoading"
-            class="h-8 w-32 bg-slate-100 dark:bg-slate-800 animate-pulse rounded mb-2"
+            class="h-10 w-32 max-w-full bg-slate-100 dark:bg-slate-800 animate-pulse rounded"
           ></div>
-          <h4
+          <p
             v-else
-            class="font-bold mb-2"
-            :style="{ fontSize: 'clamp(1.125rem, 2.5vw, 1.5rem)' }"
+            class="main-balance-amount max-w-full text-slate-900 dark:text-slate-100 font-extrabold tracking-tight leading-tight tabular-nums [overflow-wrap:anywhere]"
+            style="font-size: clamp(1.5rem, 7cqi, 2.5rem)"
           >
             Rp {{ formatNumber(mainBalance) }}
-          </h4>
-          <div class="flex items-center gap-2">
-            <span
-              class="text-emerald-500 flex items-center text-xs font-bold bg-emerald-50 dark:bg-emerald-900/20 px-1.5 py-0.5 rounded"
-            >
-              <span class="material-symbols-outlined text-xs mr-1">public</span>
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+            <span class="text-emerald-600 dark:text-emerald-400 text-xs font-bold bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded flex items-center gap-1">
+              <span class="material-symbols-outlined text-xs" aria-hidden="true">public</span>
               Global Kas
             </span>
-            <span class="text-slate-400 text-[10px]">Community Total</span>
+            <span class="text-slate-400 text-xs">Community Total</span>
           </div>
         </div>
 
-        <div
-          class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-primary/10 shadow-sm relative overflow-hidden group ring-2 ring-primary ring-offset-2 ring-offset-transparent dark:ring-offset-slate-900"
-        >
-          <div
-            class="absolute top-0 right-0 p-4 opacity-10 text-primary group-hover:scale-110 transition-transform"
-          >
-            <span class="material-symbols-outlined text-6xl">build_circle</span>
-          </div>
-          <div class="flex justify-between items-start mb-1">
-            <p
-              class="text-sm font-medium text-slate-500 uppercase tracking-wider"
-            >
-              Sinking Fund
-            </p>
-          </div>
-          <div
-            v-if="isLoading"
-            class="h-8 w-32 bg-slate-100 dark:bg-slate-800 animate-pulse rounded mb-2"
-          ></div>
-          <h4
-            v-else
-            class="font-bold mb-2 text-primary"
-            :style="{ fontSize: 'clamp(1.125rem, 2.5vw, 1.5rem)' }"
-          >
-            Rp {{ formatNumber(sinkingFund) }}
-          </h4>
-          <div class="flex items-center gap-2">
-            <span class="text-primary flex items-center text-xs font-bold">
-              Iuran Lainnya
-            </span>
-            <span class="text-slate-400 text-[10px] hidden sm:block"
-              >Project based contributions</span
-            >
-          </div>
-        </div>
-
-        <div
-          class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-primary/10 shadow-sm relative overflow-hidden group"
-        >
-          <div
-            class="absolute top-0 right-0 p-4 opacity-10 text-primary group-hover:scale-110 transition-transform"
-          >
-            <span class="material-symbols-outlined text-6xl"
-              >volunteer_activism</span
-            >
-          </div>
-          <p
-            class="text-sm font-medium text-slate-500 mb-1 uppercase tracking-wider"
-          >
-            Other Income
-          </p>
-          <div
-            v-if="isLoading"
-            class="h-8 w-32 bg-slate-100 dark:bg-slate-800 animate-pulse rounded mb-2"
-          ></div>
-          <h4
-            v-else
-            class="font-bold mb-2"
-            :style="{ fontSize: 'clamp(1.125rem, 2.5vw, 1.5rem)' }"
-          >
-            Rp {{ formatNumber(otherIncome) }}
-          </h4>
-          <div class="flex items-center gap-2">
-            <span class="text-emerald-500 flex items-center text-xs font-bold">
-              Miscellaneous
-            </span>
-            <span class="text-slate-400 text-[10px]">Non-IPL/THR/Iuran Lainnya based on projects</span>
-          </div>
-        </div>
       </div>
     </section>
 
     <!-- Income vs Expense & Stats -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-8">
       <div
-        class="bg-white dark:bg-slate-900 p-8 rounded-xl border border-primary/10 shadow-sm"
+        class="bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-8 min-w-0 rounded-xl border border-primary/10 shadow-sm"
       >
-        <div class="flex items-center justify-between mb-8">
+        <div class="flex items-center justify-between gap-3 mb-8">
           <div>
             <h4 class="font-bold text-lg">Income vs Expense</h4>
             <p class="text-xs text-slate-500 font-medium">
@@ -202,7 +123,7 @@
       <div class="grid grid-cols-2 gap-4">
         <!-- MTD Income -->
         <div
-          class="bg-white dark:bg-slate-900 p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
+          class="bg-white dark:bg-slate-900 min-w-0 p-4 md:p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
         >
           <p class="text-xs font-bold text-slate-400 uppercase">MTD Income</p>
           <div
@@ -211,7 +132,7 @@
           ></div>
           <h5
             v-else
-            class="text-lg md:text-xl font-bold mt-2 text-emerald-600 dark:text-emerald-400"
+            class="text-base sm:text-lg xl:text-xl tabular-nums font-bold mt-2 text-emerald-600 dark:text-emerald-400"
           >
             Rp {{ formatNumber(mtdIncome) }}
           </h5>
@@ -221,14 +142,14 @@
         </div>
         <!-- MTD Expense -->
         <div
-          class="bg-white dark:bg-slate-900 p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
+          class="bg-white dark:bg-slate-900 min-w-0 p-4 md:p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
         >
           <p class="text-xs font-bold text-slate-400 uppercase">MTD Expense</p>
           <div
             v-if="isLoading"
             class="h-6 w-24 bg-slate-100 dark:bg-slate-800 animate-pulse rounded mt-2 mx-auto md:mx-0"
           ></div>
-          <h5 v-else class="text-lg md:text-xl font-bold mt-2 text-rose-500">
+          <h5 v-else class="text-base sm:text-lg xl:text-xl tabular-nums font-bold mt-2 text-rose-500">
             Rp {{ formatNumber(mtdExpense) }}
           </h5>
           <p class="text-[10px] text-slate-400 font-medium mt-1">
@@ -237,7 +158,7 @@
         </div>
         <!-- YTD Income -->
         <div
-          class="bg-white dark:bg-slate-900 p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
+          class="bg-white dark:bg-slate-900 min-w-0 p-4 md:p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
         >
           <p class="text-xs font-bold text-slate-400 uppercase">YTD Income</p>
           <div
@@ -246,7 +167,7 @@
           ></div>
           <h5
             v-else
-            class="text-lg md:text-xl font-bold mt-2 text-emerald-600 dark:text-emerald-400"
+            class="text-base sm:text-lg xl:text-xl tabular-nums font-bold mt-2 text-emerald-600 dark:text-emerald-400"
           >
             Rp {{ formatNumber(ytdIncome) }}
           </h5>
@@ -256,14 +177,14 @@
         </div>
         <!-- YTD Expense -->
         <div
-          class="bg-white dark:bg-slate-900 p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
+          class="bg-white dark:bg-slate-900 min-w-0 p-4 md:p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
         >
           <p class="text-xs font-bold text-slate-400 uppercase">YTD Expense</p>
           <div
             v-if="isLoading"
             class="h-6 w-24 bg-slate-100 dark:bg-slate-800 animate-pulse rounded mt-2 mx-auto md:mx-0"
           ></div>
-          <h5 v-else class="text-lg md:text-xl font-bold mt-2 text-rose-500">
+          <h5 v-else class="text-base sm:text-lg xl:text-xl tabular-nums font-bold mt-2 text-rose-500">
             Rp {{ formatNumber(ytdExpense) }}
           </h5>
           <p class="text-[10px] text-slate-400 font-medium mt-1">
@@ -542,8 +463,6 @@ import {
 
 // Reactive State
 const mainBalance = ref(0);
-const sinkingFund = ref(0);
-const otherIncome = ref(0);
 
 const mtdIncome = ref(0);
 const mtdExpense = ref(0);
@@ -651,59 +570,31 @@ async function fetchDashboardData() {
   const ytdStart = new Date(now.getFullYear(), 0, 1).toISOString();
 
   // Each fetch has its own .catch() so one failure cannot break the rest
-  const [kasRes, sinkingRes, otherRes, mtdSums, ytdSums, txRes, bulletinRes] =
+  const [kasRes, mtdSums, ytdSums, txRes, bulletinRes] =
     await Promise.all([
       // 1. Global Kas Balance (RPC)
       getKasBalance().catch(() => ({ success: false, balance: 0 })),
 
-      // 2. Sinking Fund (iuran lainnya, from iuran based on project, such as Iuran Perbaikan Tembok, Iuran Pengadaan Sumur Resapan, etc)
-      supabase
-        .from('transactions')
-        .select('amount, type')
-        .in('category_name', ['Iuran Lainnya', 'Project'])
-        .then((res) => res)
-        .catch(() => ({ data: [] })),
-
-      // 3. Other Income (deposits that are NOT IPL/THR/Iuran Lainnya, it more toward donation and other income, such as resident projects that generate revenue)
-      supabase
-        .from('transactions')
-        .select('amount')
-        .in('type', ['deposit', 'withdrawal'])
-        .in('category_name', ['Income Correction', 'Expense Correction'])
-        .not('description', 'ilike', '%IPL%')
-        .not('description', 'ilike', '%THR%')
-        .not('description', 'ilike', '%Iuran Lainnya%')
-        .then((res) => res)
-        .catch(() => ({ data: [] })),
-      
-      // 4. MTD aggregate
+      // 2. MTD aggregate
       getDateRangeSums(mtdStart, currentISO).catch(() => ({ deposits: 0, withdrawals: 0 })),
 
-      // 5. YTD aggregate
+      // 3. YTD aggregate
       getDateRangeSums(ytdStart, currentISO).catch(() => ({ deposits: 0, withdrawals: 0 })),
 
-      // 6. Recent transactions
+      // 4. Recent transactions
       getTransactions({ limit: 10 }).catch(() => ({ success: false, data: [] })),
 
-      // 7. Latest bulletin
+      // 5. Latest bulletin
       getBulletins({ limit: 1 }).catch(() => ({ success: false, data: [] })),
     ]);
 
-  // 8. Monthly Chart — awaited so errors are caught cleanly
+  // 6. Monthly Chart — awaited so errors are caught cleanly
   await fetchMonthlyChartData(selectedChartYear.value).catch((err) =>
     console.warn('Chart fetch failed (non-fatal):', err),
   );
 
   // Process results with null-safe optional chaining
   if (kasRes?.success) mainBalance.value = kasRes.balance ?? 0;
-
-  if (sinkingRes?.data) {
-    sinkingFund.value = sinkingRes.data.reduce((s, d) => s + (d.amount || 0), 0);
-  }
-
-  if (otherRes?.data) {
-    otherIncome.value = otherRes.data.reduce((s, d) => s + (d.amount || 0), 0);
-  }
 
   mtdIncome.value = mtdSums?.deposits ?? 0;
   mtdExpense.value = mtdSums?.withdrawals ?? 0;

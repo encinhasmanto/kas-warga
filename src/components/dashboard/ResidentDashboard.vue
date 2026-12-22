@@ -61,89 +61,36 @@
 
     <!-- Balance Section (Responsive Grid) -->
     <section
-      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6"
+      class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6"
     >
       <div
-        class="flex flex-col flex-1 justify-between rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group"
+        class="main-balance-card @container flex flex-col items-center justify-center min-w-0 text-center bg-white dark:bg-slate-900 px-5 py-6 sm:py-7 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm"
       >
+        <p class="flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider mb-2">
+          <span class="material-symbols-outlined text-primary text-lg" aria-hidden="true">account_balance_wallet</span>
+          Main Balance
+        </p>
         <div
-          class="absolute top-0 right-0 p-4 opacity-10 text-primary group-hover:scale-110 transition-transform"
+          v-if="isLoading"
+          class="h-10 w-32 max-w-full bg-slate-100 dark:bg-slate-800 animate-pulse rounded"
+        ></div>
+        <p
+          v-else
+          class="main-balance-amount max-w-full text-slate-900 dark:text-slate-100 font-extrabold tracking-tight leading-tight tabular-nums [overflow-wrap:anywhere]"
+          style="font-size: clamp(1.5rem, 7cqi, 2.5rem)"
         >
-          <span class="material-symbols-outlined text-6xl"
-            >account_balance_wallet</span
-          >
-        </div>
-        <div>
-          <p
-            class="text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider mb-2 mt-0"
-          >
-            Main Balance (IPL & THR)
-          </p>
-          <div
-            v-if="isLoading"
-            class="h-10 w-32 bg-slate-100 dark:bg-slate-800 animate-pulse rounded"
-          ></div>
-          <p
-            v-else
-            class="text-slate-900 dark:text-slate-100 tracking-tight font-extrabold leading-tight"
-            :style="{ fontSize: 'clamp(1.5rem, 4vw, 2.25rem)' }"
-          >
-            Rp {{ formatNumber(mainBalance) }}
-          </p>
-        </div>
-        <div class="flex items-center gap-1 mt-4">
-          <span
-            class="text-emerald-600 dark:text-emerald-400 text-sm font-bold bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded flex items-center gap-1"
-            ><span class="material-symbols-outlined text-[14px]">public</span>
-            Global</span
-          >
-          <span class="text-slate-400 text-xs text-nowrap pl-1"
-            >community sum</span
-          >
+          Rp {{ formatNumber(mainBalance) }}
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+          <span class="text-emerald-600 dark:text-emerald-400 text-xs font-bold bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded flex items-center gap-1">
+            <span class="material-symbols-outlined text-xs" aria-hidden="true">public</span>
+            Global
+          </span>
+          <span class="text-slate-400 text-xs">community sum</span>
         </div>
       </div>
 
-      <div
-        class="flex flex-col flex-1 justify-between rounded-2xl p-6 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:shadow-md"
-      >
-        <div>
-          <div class="flex justify-between items-start mb-2">
-            <p
-              class="text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider"
-            >
-              Sinking Fund
-            </p>
-            <span class="material-symbols-outlined text-slate-400">info</span>
-          </div>
-          <p
-            class="text-slate-900 dark:text-slate-100 tracking-tight text-xl md:text-2xl font-bold"
-          >
-            (Iuran Lainnya)
-          </p>
-          <div
-            v-if="isLoading"
-            class="mt-1 h-8 w-24 bg-slate-200 dark:bg-slate-700 animate-pulse rounded"
-          ></div>
-          <p
-            v-else
-            class="text-primary tracking-tight font-bold mt-1"
-            :style="{ fontSize: 'clamp(1.125rem, 2.5vw, 1.5rem)' }"
-          >
-            Rp {{ formatNumber(sinkingFund) }}
-          </p>
-        </div>
-        <div class="mt-4">
-          <div class="flex justify-between items-center mt-2">
-            <p
-              class="text-[10px] text-slate-400 uppercase font-bold tracking-widest"
-            >
-              Global Special Fund
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3rd box: Next Due always show-->
+      <!-- Next Due (desktop) -->
       <div
         class="hidden lg:flex flex-col justify-between rounded-2xl p-6 bg-primary text-white shadow-lg shadow-primary/20 relative overflow-hidden group"
       >
@@ -189,9 +136,9 @@
     />
 
     <!-- Main Content Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 md:gap-8">
       <!-- Left Column: Tracker & Transactions -->
-      <div class="lg:col-span-2 space-y-6 md:space-y-8">
+      <div class="xl:col-span-2 min-w-0 space-y-6 md:space-y-8">
         <!-- 1-Line Payment Tracker (Desktop focus view) -->
         <section
           class="bg-white dark:bg-slate-900 rounded-2xl p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden"
@@ -609,7 +556,6 @@ const firstName = computed(() => {
 
 // Reactive State
 const mainBalance = ref(0);
-const sinkingFund = ref(0);
 const nextDueAmount = ref(0);
 const recentTransactions = ref([]);
 const paymentMonths = ref(Array(12).fill(null));
@@ -656,18 +602,11 @@ async function fetchResidentDashboardData(forceLoading = false) {
     const parallelPromises = [
       // 1. Global Kas Balance (RPC — fast)
       getKasBalance().catch(() => ({ success: false, balance: 0 })),
-      // 2. Sinking Fund — amount only
-          supabase
-        .from('transactions')
-        .select('amount, type')
-        .in('category_name', ['Iuran Lainnya', 'Project'])
-        .then((res) => res)
-        .catch(() => ({ data: [] })),
-      // 3. Latest bulletin
+      // 2. Latest bulletin
       getBulletins({ limit: 1 }).catch(() => ({ success: false, data: [] })),
     ];
 
-    // 4. Unit-specific calls (guarded)
+    // 3. Unit-specific calls (guarded)
     if (uId && unitCode.value) {
       parallelPromises.push(
         // History for recent transactions
@@ -687,17 +626,10 @@ async function fetchResidentDashboardData(forceLoading = false) {
     const results = await Promise.all(parallelPromises);
 
     // Process global results with null safety
-    const [kasRes, sinkingRes, bulletinRes] = results;
+    const [kasRes, bulletinRes] = results;
 
     if (kasRes?.success) {
       mainBalance.value = kasRes.balance;
-    }
-
-    if (sinkingRes?.data) {
-      sinkingFund.value = sinkingRes.data.reduce(
-        (sum, d) => sum + (d.amount || 0),
-        0,
-      );
     }
 
     if (bulletinRes?.success && bulletinRes.data?.length > 0) {
@@ -705,10 +637,10 @@ async function fetchResidentDashboardData(forceLoading = false) {
     }
 
     // Process unit-specific results
-    if (uId && unitCode.value && results.length > 3) {
-      const historyResult = results[3];
-      const trackerResult = results[4];
-      const statusResult = results[5];
+    if (uId && unitCode.value && results.length >= 5) {
+      const historyResult = results[2];
+      const trackerResult = results[3];
+      const statusResult = results[4];
 
       // Recent transactions from history
       if (historyResult?.success && historyResult.data) {

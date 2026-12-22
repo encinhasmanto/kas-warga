@@ -4,64 +4,22 @@
  */
 
 import { supabase, getCurrentSession } from "@/services/supabaseClient.js";
+import { useAuthStore } from "@/stores/authStore";
+import { markSelectedObligation } from "@/utils/paymentAllocation.js";
 
 /**
- * Record a payment from a resident
- * @param {Object} paymentData
- *   - obligation_id: the specific obligation being paid
- *   - amount: payment amount
- *   - payment_date: date of payment (ISO string)
- *   - payment_method: method used (e.g., "cash", "transfer", "check")
- *   - notes: optional payment notes
- * @returns {Promise<Object>} { success: boolean, data: transaction, error: string }
+ * Mark exactly the previously selected obligation paid. No new period is
+ * selected here; a stale or already-paid target must fail closed.
  */
 export async function recordPayment(paymentData) {
+  const authStore = useAuthStore();
+  if (!authStore.isLoggedIn || !authStore.isSuperAdmin) {
+    return { success: false, error: "Only Super Admins can record payments." };
+  }
   try {
-    const session = getCurrentSession();
-
-    // Get the obligation to find the unit
-    const { data: obligation, error: oblErr } = await supabase
-      .from("payment_obligations")
-      .select("*")
-      .eq("id", paymentData.obligation_id)
-      .single();
-
-    if (oblErr || !obligation) {
-      return {
-        success: false,
-        error: "Obligation not found",
-      };
-    }
-
-    // 2. Update obligation status (Always mark as true since DompetWarga accepts exact full monthly payments)
-    const { data: updated, error: obStatusErr } = await supabase
-      .from("payment_obligations")
-      .update({ status: true })
-      .eq("id", paymentData.obligation_id)
-      .select();
-
-    if (obStatusErr) {
-      console.error("❌ Could not mark obligation as paid:", obStatusErr);
-      return { success: false, error: obStatusErr.message };
-    }
-
-    console.log("✅ Payment status updated in tracker");
-    return {
-      success: true,
-      data: updated?.[0],
-    };
-
-    console.log("✅ Payment recorded successfully");
-    return {
-      success: true,
-      data: data[0],
-    };
+    return await markSelectedObligation(supabase, paymentData);
   } catch (err) {
-    console.error("❌ Error recording payment:", err);
-    return {
-      success: false,
-      error: err.message,
-    };
+    return { success: false, error: err.message };
   }
 }
 

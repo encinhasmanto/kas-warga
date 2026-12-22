@@ -13,6 +13,7 @@ import { auditService } from "./auditService";
  *   - amount: deposit amount
  *   - category_id: optional expense category ID
  *   - description: description of deposit
+ *   - metadata: optional payment allocation identifiers
  *   - transaction_date: date (ISO string)
  * @returns {Promise<Object>} { success: boolean, data: transaction, error: string }
  */
@@ -45,6 +46,7 @@ export async function recordDeposit(depositData) {
           description: depositData.description || "",
           transaction_date: new Date().toISOString(),
           unit_id: depositData.unit_id || null,
+          ...(depositData.metadata ? { metadata: depositData.metadata } : {}),
         },
       ])
       .select()
@@ -56,7 +58,8 @@ export async function recordDeposit(depositData) {
     await auditService.logAction('RECORD_DEPOSIT', { type: 'transactions', id: tx.id }, {
       amount: depositData.amount,
       unit_id: depositData.unit_id,
-      description: depositData.description
+      description: depositData.description,
+      ...(depositData.metadata ? { metadata: depositData.metadata } : {})
     });
 
     // Success
