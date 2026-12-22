@@ -2,24 +2,24 @@
   <div class="admin-dashboard space-y-8 pb-12">
     <!-- Financial Overview -->
     <section>
-      <div class="flex items-end justify-between mb-6">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between mb-6">
         <div>
           <h3 class="text-2xl font-black tracking-tight">Financial Overview</h3>
           <p class="text-slate-500 text-sm">
             Real-time fiscal monitoring and balance reporting.
           </p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex w-full sm:w-auto gap-2 shrink-0">
           <button
             @click="$router.push('/app/history')"
-            class="px-4 py-2 bg-white dark:bg-slate-800 border border-primary/10 rounded-lg text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2"
+            class="flex-1 sm:flex-none justify-center whitespace-nowrap px-4 py-2 bg-white dark:bg-slate-800 border border-primary/10 rounded-lg text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2"
           >
             <span class="material-symbols-outlined text-sm">download</span>
             Export Report
           </button>
           <button
             @click="$router.push('/app/transactions')"
-            class="px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary/90 transition-all flex items-center gap-2"
+            class="flex-1 sm:flex-none justify-center whitespace-nowrap px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary/90 transition-all flex items-center gap-2"
           >
             <span class="material-symbols-outlined text-sm">add</span> New Entry
           </button>
@@ -67,11 +67,11 @@
     </section>
 
     <!-- Income vs Expense & Stats -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-8">
       <div
-        class="bg-white dark:bg-slate-900 p-8 rounded-xl border border-primary/10 shadow-sm"
+        class="bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-8 min-w-0 rounded-xl border border-primary/10 shadow-sm"
       >
-        <div class="flex items-center justify-between mb-8">
+        <div class="flex items-center justify-between gap-3 mb-8">
           <div>
             <h4 class="font-bold text-lg">Income vs Expense</h4>
             <p class="text-xs text-slate-500 font-medium">
@@ -133,7 +133,7 @@
       <div class="grid grid-cols-2 gap-4">
         <!-- MTD Income -->
         <div
-          class="bg-white dark:bg-slate-900 p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
+          class="bg-white dark:bg-slate-900 min-w-0 p-4 md:p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
         >
           <p class="text-xs font-bold text-slate-400 uppercase">MTD Income</p>
           <div
@@ -142,7 +142,7 @@
           ></div>
           <h5
             v-else
-            class="text-lg md:text-xl font-bold mt-2 text-emerald-600 dark:text-emerald-400"
+            class="text-base sm:text-lg xl:text-xl tabular-nums font-bold mt-2 text-emerald-600 dark:text-emerald-400"
           >
             Rp {{ formatNumber(mtdIncome) }}
           </h5>
@@ -152,14 +152,14 @@
         </div>
         <!-- MTD Expense -->
         <div
-          class="bg-white dark:bg-slate-900 p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
+          class="bg-white dark:bg-slate-900 min-w-0 p-4 md:p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
         >
           <p class="text-xs font-bold text-slate-400 uppercase">MTD Expense</p>
           <div
             v-if="isLoading"
             class="h-6 w-24 bg-slate-100 dark:bg-slate-800 animate-pulse rounded mt-2 mx-auto md:mx-0"
           ></div>
-          <h5 v-else class="text-lg md:text-xl font-bold mt-2 text-rose-500">
+          <h5 v-else class="text-base sm:text-lg xl:text-xl tabular-nums font-bold mt-2 text-rose-500">
             Rp {{ formatNumber(mtdExpense) }}
           </h5>
           <p class="text-[10px] text-slate-400 font-medium mt-1">
@@ -168,7 +168,7 @@
         </div>
         <!-- YTD Income -->
         <div
-          class="bg-white dark:bg-slate-900 p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
+          class="bg-white dark:bg-slate-900 min-w-0 p-4 md:p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
         >
           <p class="text-xs font-bold text-slate-400 uppercase">YTD Income</p>
           <div
@@ -177,7 +177,7 @@
           ></div>
           <h5
             v-else
-            class="text-lg md:text-xl font-bold mt-2 text-emerald-600 dark:text-emerald-400"
+            class="text-base sm:text-lg xl:text-xl tabular-nums font-bold mt-2 text-emerald-600 dark:text-emerald-400"
           >
             Rp {{ formatNumber(ytdIncome) }}
           </h5>
@@ -187,14 +187,14 @@
         </div>
         <!-- YTD Expense -->
         <div
-          class="bg-white dark:bg-slate-900 p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
+          class="bg-white dark:bg-slate-900 min-w-0 p-4 md:p-6 text-center md:text-left rounded-xl border border-primary/10 shadow-sm flex flex-col justify-between"
         >
           <p class="text-xs font-bold text-slate-400 uppercase">YTD Expense</p>
           <div
             v-if="isLoading"
             class="h-6 w-24 bg-slate-100 dark:bg-slate-800 animate-pulse rounded mt-2 mx-auto md:mx-0"
           ></div>
-          <h5 v-else class="text-lg md:text-xl font-bold mt-2 text-rose-500">
+          <h5 v-else class="text-base sm:text-lg xl:text-xl tabular-nums font-bold mt-2 text-rose-500">
             Rp {{ formatNumber(ytdExpense) }}
           </h5>
           <p class="text-[10px] text-slate-400 font-medium mt-1">

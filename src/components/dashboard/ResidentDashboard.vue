@@ -149,9 +149,9 @@
     />
 
     <!-- Main Content Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 md:gap-8">
       <!-- Left Column: Tracker & Transactions -->
-      <div class="lg:col-span-2 space-y-6 md:space-y-8">
+      <div class="xl:col-span-2 min-w-0 space-y-6 md:space-y-8">
         <!-- 1-Line Payment Tracker (Desktop focus view) -->
         <section
           class="bg-white dark:bg-slate-900 rounded-2xl p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden"
